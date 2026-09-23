@@ -1,0 +1,51 @@
+[tools]
+rust = { version = "1.98.1", profile = "minimal", components = ["rustfmt", "clippy", "llvm-tools"], mr_boxington = true }
+mr-boxington = "1.12.0"
+
+# The user's global generic wrapper otherwise finds an older Cargo-home mbx.
+[wrappers.cargo]
+command = "mise"
+args = ["exec", "mr-boxington@1.12.0", "--", "mbx"]
+env = { MBX_CARGO_SHIM_MODE = "1" }
+
+[tasks.build]
+description = "Build the native learning prototype through the shared mbx cache"
+run = "cargo build --locked"
+
+[tasks.run]
+description = "Open Monitor GPUI with live local metrics"
+run = "cargo run --locked"
+
+[tasks.fixture]
+description = "Open the native UI with deterministic synthetic data"
+run = "cargo run --locked -- --fixture"
+
+[tasks.test]
+description = "Run live metrics and native GPUI interaction tests"
+run = "cargo test --locked --features test-support"
+
+[tasks.check]
+description = "Check formatting and Rust diagnostics"
+run = ["cargo fmt --check", "cargo clippy --locked --all-targets --features test-support -- -D warnings"]
+
+[tasks.probe]
+description = "Print one live local sample as JSON"
+run = "cargo run --locked -- --probe"
+
+[tasks.release]
+description = "Build an optimized native dashboard for performance measurement"
+run = "cargo build --locked --release"
+
+[tasks.bundle]
+description = "Package the debug build as a local macOS app"
+depends = ["build"]
+run = "sh scripts/bundle.sh debug"
+
+[tasks.bundle-release]
+description = "Package the optimized build for performance measurement"
+depends = ["release"]
+run = "sh scripts/bundle.sh release"
+
+[tasks.record-flow]
+description = "Record synthetic UI states through GPUI's real Metal renderer"
+run = ["cargo run --locked --features test-support --example record_flow", "xcrun swift scripts/encode-flow.swift artifacts/flow artifacts/flow.mp4"]

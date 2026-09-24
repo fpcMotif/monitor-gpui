@@ -8,10 +8,12 @@ actions!(monitor, [Quit]);
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|arg| arg == "--probe") {
+    if args.iter().any(|arg| arg == "--probe" || arg == "--snapshot") {
         let mut collector = Collector::new();
         collector.sample();
-        std::thread::sleep(std::time::Duration::from_secs(1));
+        if args.iter().any(|arg| arg == "--probe") {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
         match serde_json::to_string(&collector.sample()) {
             Ok(json) => println!("{json}"),
             Err(error) => {

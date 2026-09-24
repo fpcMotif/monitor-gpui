@@ -1,0 +1,13 @@
+node_modules/
+coverage/
+.metro-health-check*
+*.jsbundle
+
+build/
+DerivedData
+xcuserdata
+*.xcuserstate
+**/.xcode.env.local
+**/Pods/
+/vendor/bundle/
+.DS_Store

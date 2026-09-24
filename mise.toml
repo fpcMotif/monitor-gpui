@@ -46,6 +46,22 @@ description = "Package the optimized build for performance measurement"
 depends = ["release"]
 run = "sh scripts/bundle.sh release"
 
+[tasks.rn-install]
+description = "Install the React Native macOS dashboard dependencies with Bun"
+run = "cd rn && bun install"
+
+[tasks.rn-typecheck]
+description = "Typecheck the React Native macOS dashboard"
+run = "cd rn && bunx tsc --noEmit"
+
+[tasks.rn-test]
+description = "Run the React Native dashboard model and collector tests"
+run = "cd rn && bunx jest --watchman=false"
+
+[tasks.rn-mac]
+description = "Build and open the React Native macOS dashboard"
+run = "cd rn && bunx react-native run-macos"
+
 [tasks.record-flow]
 description = "Record synthetic UI states through GPUI's real Metal renderer"
 run = ["cargo run --locked --features test-support --example record_flow", "xcrun swift scripts/encode-flow.swift artifacts/flow artifacts/flow.mp4"]

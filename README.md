@@ -2,6 +2,8 @@
 
 A small native macOS performance monitor for learning Rust and GPUI.
 The compact dark interface takes inspiration from [Reaper Monitor](https://reaper.io/monitor).
+Its colours, type, and sizes were measured from a Reaper Monitor window, pixel by pixel; `src/ui.rs` names each constant after its design token.
+`tests/design_system.rs` renders the fixture through headless Metal and checks those surfaces, control states, and row sizes.
 This first prototype focuses on the dashboard and essential monitoring, not complete feature parity.
 
 Read [the working backwards product description and FAQ](PRODUCT.md) for the intended experience, scope, and success criteria.
@@ -25,7 +27,7 @@ The project wrapper overrides an older, globally configured Cargo wrapper withou
 | --- | --- |
 | `mise run run` | Native dashboard with live local data |
 | `mise run fixture` | Deterministic synthetic data for UI learning |
-| `mise run test` | Four GPUI interaction flows and one live metrics probe |
+| `mise run test` | GPUI interaction flows, 26 design checks, and one live metrics probe |
 | `mise run check` | Formatting and Clippy |
 | `mise run bundle-release` | Optimized `target/Monitor GPUI.app` |
 | `mise run probe` | One live JSON sample, without opening a window |
@@ -39,7 +41,9 @@ The video encoder refuses to overwrite `artifacts/flow.mp4`. Rename an existing 
 - Live CPU, memory, disk I/O, and network charts.
 - Processes and grouped application bundles, with CPU and RAM histories.
 - Search by name, PID, or user; sort by CPU, memory, name, threads, or PID.
+- Click a row to open its detail sheet. Click it again, or press Escape, to close the sheet. An app row lists its processes.
 - Pause/resume, chart visibility, and selectable sampling intervals.
+- A View menu switches the dashboard among All, Memory, and Processes. Memory keeps the memory chart and RAM columns and sorts by RAM. Processes hides the charts and keeps name, CPU, RAM, PID, and user.
 - Keyboard shortcuts: ⌘F search, Space pause, ⌘1 processes, ⌘2 apps, and ⌘Q quit.
 
 GPU counters, energy attribution, process termination, tree views, and full settings are intentionally outside this milestone.
@@ -95,6 +99,22 @@ This prototype does not claim Activity Monitor or Reaper's exact accounting sema
 
 Charts fill from real samples after launch. Fixture history is synthetic and explicitly labelled.
 Changing the interval clears history so differently spaced samples do not share a misleading timeline.
+
+## React Native macOS
+
+`rn/` is a native macOS dashboard using Legend List and Legend State.
+The GPUI app remains the baseline until matched release comparisons pass.
+JavaScript dependencies are pinned and installed with Bun. CocoaPods installs the macOS native pods.
+
+```sh
+mise run rn-install
+mise run rn-typecheck
+mise run rn-test
+mise run rn-mac
+```
+
+Fixture data is the default. Live collection calls the existing Rust binary through `CollectorModule`.
+Set `MONITOR_COLLECTOR` when the binary is not at `target/debug/monitor-gpui`.
 
 ## References
 

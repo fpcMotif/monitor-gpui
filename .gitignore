@@ -2,3 +2,6 @@
 /artifacts/
 .env
 .DS_Store
+/rn/node_modules/
+/rn/macos/Pods/
+/rn/macos/build/

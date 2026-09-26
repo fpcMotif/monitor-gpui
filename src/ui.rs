@@ -45,6 +45,9 @@ const WASH: f32 = 0.24;
 
 actions!(monitor, [Search, Pause, Processes, Apps, Dismiss]);
 
+mod app_split_prototype;
+use app_split_prototype::{NextVariant, PreviousVariant};
+
 #[derive(Default)]
 struct History {
     cpu: VecDeque<f32>,
@@ -170,6 +173,9 @@ pub struct Monitor {
     disk_write: VecDeque<f32>,
     network_rx: VecDeque<f32>,
     network_tx: VecDeque<f32>,
+    split_variant: app_split_prototype::Variant,
+    split_resource: app_split_prototype::Resource,
+    split_slots: HashMap<(u32, u64), usize>,
     _sampling: Option<Task<()>>,
     _search_subscription: Subscription,
 }
@@ -189,6 +195,8 @@ impl Monitor {
             KeyBinding::new("cmd-1", Processes, Some("Monitor")),
             KeyBinding::new("cmd-2", Apps, Some("Monitor")),
             KeyBinding::new("escape", Dismiss, Some("Monitor")),
+            KeyBinding::new("left", PreviousVariant, Some("Monitor && !Input")),
+            KeyBinding::new("right", NextVariant, Some("Monitor && !Input")),
         ]);
         apply_theme(cx);
         let focus = cx.focus_handle();
@@ -231,6 +239,9 @@ impl Monitor {
             disk_write: VecDeque::new(),
             network_rx: VecDeque::new(),
             network_tx: VecDeque::new(),
+            split_variant: app_split_prototype::Variant::from_env(),
+            split_resource: app_split_prototype::Resource::Cpu,
+            split_slots: HashMap::new(),
             _sampling: None,
             _search_subscription: subscription,
         };
@@ -239,6 +250,7 @@ impl Monitor {
             for i in 0..60 {
                 let mut sample = metrics::fixture();
                 sample.cpu *= 0.8 + (i as f32 * 0.71).sin().abs() * 0.2;
+                app_split_prototype::add_fixture_browser(&mut sample, i);
                 s.accept(sample, cx);
             }
         } else {
@@ -1246,6 +1258,11 @@ impl Monitor {
 
 impl Render for Monitor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let split = match self.detail.clone() {
+            Some(Detail::App { name }) => self.app_split_panel(&name, cx),
+            _ => Vec::new(),
+        };
+        let split_open = !split.is_empty();
         div()
             .relative()
             .size_full()
@@ -1257,6 +1274,12 @@ impl Render for Monitor {
             .text_size(px(12.))
             .key_context("Monitor")
             .track_focus(&self.focus)
+            .on_action(cx.listener(|s, _: &PreviousVariant, _, cx| {
+                s.step_split_variant(-1, cx);
+            }))
+            .on_action(cx.listener(|s, _: &NextVariant, _, cx| {
+                s.step_split_variant(1, cx);
+            }))
             .on_action(cx.listener(|s, _: &Search, w, cx| {
                 s.search.update(cx, |input, cx| input.focus(w, cx));
             }))
@@ -1326,7 +1349,8 @@ impl Render for Monitor {
             .child(self.footer())
             .when(self.interval_menu, |d| d.child(self.interval_popup(cx)))
             .when(self.view_menu, |d| d.child(self.view_popup(cx)))
-            .children(self.detail_sheet(cx))
+            .when(!split_open, |d| d.children(self.detail_sheet(cx)))
+            .children(split)
     }
 }
 

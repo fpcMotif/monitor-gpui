@@ -24,6 +24,10 @@ required-features = ["test-support"]
 name = "record_launch"
 required-features = ["test-support"]
 
+[[example]]
+name = "record_app_split_prototype"
+required-features = ["test-support"]
+
 [dependencies]
 gpui-kit = "=0.6.6"
 sysinfo = "0.37"

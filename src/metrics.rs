@@ -7,7 +7,7 @@ use sysinfo::{
     System, UpdateKind, Users,
 };
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Process {
     pub pid: u32,
     pub parent: Option<u32>,

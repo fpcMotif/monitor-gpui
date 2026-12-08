@@ -43,8 +43,8 @@ Fixture mode swaps live data for fixed synthetic data, so every experiment shows
 Interaction tests drive real clicks and typing in a headless GPUI window.
 
 Watching your Mac should not slow it down.
-We measured the optimized build for 30 seconds on a 12-core Apple Silicon Mac with about 740 processes running.
-It averaged 4.47% of one CPU core and peaked at 137.81 MiB of resident memory.
+We measured the optimized build in two 30-second idle runs on a 12-core Apple Silicon Mac with about 907 processes running.
+It averaged 3.20% and 3.43% of one CPU core, and macOS charged it 240 MB of memory.
 Pause stops sampling, and the 2-second and 5-second intervals sample less often.
 
 "I wanted to learn GPUI from an app I would leave running every day," said fpcmotif, who built Monitor GPUI.
@@ -114,9 +114,10 @@ It does not claim more accurate numbers than Activity Monitor.
 ### Will monitoring slow my Mac?
 
 Collecting data and drawing charts both cost CPU and memory.
-In one 30-second idle run, the optimized build averaged 4.47% of one core and peaked at 137.81 MiB RSS.
-That is one run on one Mac, not a guarantee. Pause stops sampling. Slower intervals sample less often.
-Conditions are in [VERIFICATION.md](VERIFICATION.md). Raw samples are in `artifacts/performance-release-30s.txt`.
+In two 30-second idle runs, the optimized build averaged 3.20% and 3.43% of one core.
+Its memory footprint was 240 MB, and its resident memory peaked at 121.61 MiB.
+That is one session on one Mac, not a guarantee. Pause stops sampling. Slower intervals sample less often.
+Conditions are in [VERIFICATION.md](VERIFICATION.md). Raw samples are in `artifacts/performance-release-2026-12-08.txt` and `artifacts/performance-release-2026-12-08-run2.txt`.
 
 ### Does it send my data anywhere?
 
@@ -159,17 +160,17 @@ The other commitments are idle CPU at or below 5% of one core, three setup comma
 
 ### What must be true before this press release goes out?
 
-| Launch requirement | Evidence needed | Status on September 25, 2026 |
+| Launch requirement | Evidence needed | Status on December 8, 2026 |
 | --- | --- | --- |
 | Readers may legally copy and change the code | A license file in the repository | Missing. The GitHub repository is public with no license. |
-| Launch revision is on `main` | Detail sheet, view menu, and design sync committed and pushed | Uncommitted in the working tree |
+| Launch revision is on `main` | Detail sheet, view menu, and design sync committed and pushed | Committed locally as `5dc305e3`, not on `main` and not pushed |
 | Launch date, city, and license chosen | Filled brackets in this press release | Open |
-| All checks pass on the launch revision | Recorded `mise run test` and `mise run check` output | Last record: 4 interaction tests, 1 live probe, 26 of 26 design checks. Four newer interaction tests have no recorded run. |
-| Idle overhead within 5% CPU and 512 MiB | `scripts/measure.sh` on the release build | One run passed. It predates the design sync and detail sheet. |
+| All checks pass on the launch revision | Recorded `mise run test` and `mise run check` output | Passed on `5dc305e3`: 11 interaction tests, 3 live probes, 26 of 26 design checks, Clippy. Run through the toolchain's `cargo`, because `mise run` fails on the local mbx configuration. |
+| Idle overhead within 5% CPU and 512 MiB | `scripts/measure.sh` on the release build | Two runs passed on `5dc305e3`: 3.20% and 3.43% CPU, peak RSS 121.61 MiB |
 | Input stays responsive while sampling and scrolling | Input-to-display latency under load | Not measured |
 | Memory stays bounded over hours | Long run with process churn | Not verified |
 | A learner completes the README exercise | Observed session: change a chart color, add a sort field, rerun checks | Pending |
-| It works beyond one Mac | Runs on another macOS version or an Intel Mac | Only macOS 27.0 on Apple Silicon verified |
+| It works beyond one Mac | Runs on another macOS version or an Intel Mac | Only one Apple Silicon Mac verified, on macOS 27.0 and 27.3 |
 | Accessibility and text input work | VoiceOver and IME checks | Not verified |
 
 The four newer interaction tests cover row details, app members, closing details when a row hides, and the view menu.

@@ -25,7 +25,7 @@ The project wrapper overrides an older, globally configured Cargo wrapper withou
 | --- | --- |
 | `mise run run` | Native dashboard with live local data |
 | `mise run fixture` | Deterministic synthetic data for UI learning |
-| `mise run test` | Four GPUI interaction flows and one live metrics probe |
+| `mise run test` | 11 GPUI interaction flows, 3 live metrics probes, and 26 design checks |
 | `mise run check` | Formatting and Clippy |
 | `mise run bundle-release` | Optimized `target/Monitor GPUI.app` |
 | `mise run probe` | One live JSON sample, without opening a window |

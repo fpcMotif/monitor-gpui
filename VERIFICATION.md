@@ -46,6 +46,17 @@ For resource measurement, build and open the release bundle, then identify its P
 Run `sh scripts/measure.sh PID artifacts/performance-new.txt 30` while leaving the dashboard idle.
 Choose a fresh output filename. The measurement script refuses to overwrite earlier evidence.
 
+## Design sync
+
+On September 23, 2026, the interface was restyled to match a Reaper Monitor window.
+Colours, band heights, control sizes, and type sizes were sampled from a 2x capture of that window.
+`tests/design_system.rs` asserts 26 of those values on a headless Metal render of the fixture.
+It first failed 22 of 24 checks on the earlier palette (`artifacts/design/red.txt`).
+A later selected-row check failed before its fix (`artifacts/design/red-selected-row.txt`).
+Final results are in `artifacts/design/tests.txt` and `artifacts/design/checks.txt`; `artifacts/flow.mp4` shows the restyled flow.
+The earlier recording is kept as `artifacts/flow-before-design.mp4`.
+The GPU panel, power columns, and efficiency-core chart are still absent.
+
 GPU telemetry, power attribution, and Jev integration are deferred.
 Disk counters remain estimates, as described in the README.
 Full accessibility, IME, and window-size coverage have not been verified.

@@ -1,0 +1,17 @@
+{
+  "name": "monitor-gpui-launch-hyperframes",
+  "private": true,
+  "scripts": {
+    "tools": "mkdir -p bin && ln -sf ../node_modules/ffmpeg-static/ffmpeg bin/ffmpeg && ln -sf ../node_modules/ffprobe-static/bin/darwin/arm64/ffprobe bin/ffprobe",
+    "assets": "mkdir -p assets && cp ../../artifacts/launch-frames/*.png assets/",
+    "doctor": "PATH=\"$PWD/bin:$PATH\" hyperframes doctor",
+    "lint": "hyperframes lint",
+    "preview": "hyperframes preview",
+    "render": "PATH=\"$PWD/bin:$PATH\" hyperframes render --output ../../artifacts/launch-video-hyperframes.mp4"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "hyperframes": "0.8.143"
+  }
+}

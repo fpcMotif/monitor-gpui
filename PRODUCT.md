@@ -1,150 +1,217 @@
-# Monitor GPUI working backwards document
+# Monitor GPUI: press release and FAQ
 
-Status: proposed product definition for the first learning milestone.
-Written September 23, 2026. The prototype already exists; this document guides further work.
-The launch announcement below describes the intended experience. It does not announce a public release.
+Working backwards draft, September 25, 2026. It replaces the September 23 draft.
+The press release is written as if on launch day. It is not a public announcement.
+Brackets mark open decisions. Both quotes are drafts, and the quoted customer is hypothetical.
 
-## Proposed launch announcement
+## At a glance
 
-### See what is using your Mac, in one compact dashboard
+Developers learning GPUI lack a small, real app to study, because examples skip the hard parts and Zed's source is large.
+Monitor GPUI 0.1 fills that gap with a native Mac activity monitor in under 2,000 lines of readable Rust.
+It stays local and read-only, with no account, no process control, and no GPU or energy data.
 
-Monitor GPUI helps Mac users identify busy applications and understand recent changes in system activity.
-It puts CPU, memory, disk activity, network activity, and a process list in one native window.
+## Press release
 
-When a Mac feels slow, a single utilization number rarely explains what changed.
-A busy application may contain several helper processes. A brief spike may disappear before the user finds it.
-Monitor GPUI brings application grouping and recent history into the same view.
+### Monitor GPUI shows what is using your Mac, in under 2,000 lines of Rust you can read
 
-Users open the dashboard, check the resource charts, and sort applications by CPU or memory usage.
-They can search for an application, inspect its processes, and pause updates to read a changing list.
-Short histories help distinguish a brief spike from sustained activity.
+*A native activity monitor for developers who want to learn GPUI from an app they will keep open.*
 
-The interface stays compact and readable. Charts support investigation without turning the window into a wall of graphs.
-Users can hide row charts or choose a slower sampling interval.
-Low monitoring overhead is part of the product promise and must be measured on the running application.
+**[City], [launch date].** Monitor GPUI 0.1 is available today for macOS.
+It puts live CPU, memory, disk, and network charts above a searchable list of running processes.
+It is also a complete example of GPUI, the GPU-accelerated UI framework behind the Zed editor.
+The whole app is under 2,000 lines of Rust.
+It runs locally, needs no account or API key, and builds with three commands.
 
-Monitor GPUI is also a small, inspectable Rust project for learning GPUI.
-Its source connects real system data to entities, background tasks, virtual lists, and custom chart rendering.
-A fixture mode lets learners experiment with the interface using repeatable data.
+Developers who want to learn GPUI hit a gap. Small examples show a button or a short list, then stop.
+A real app must collect data without freezing input. It must keep a long list cheap to scroll.
+It must redraw charts only when something changes.
+Zed does all of this, inside a large codebase built for editing code rather than teaching.
 
-The first milestone runs locally on macOS. It needs no account or API key.
-Users can build and run it through the project's Mise commands.
-Public distribution, pricing, and a release date are undecided.
+Monitor GPUI is small enough to read and useful enough to keep open. Open it when your Mac feels slow.
+Four charts show CPU, memory, disk reads and writes, and network traffic in and out.
+Below them, each process has a row with CPU and memory use, a history chart for each, threads, PID, and user.
+Click a column header to sort. Press ⌘2 to group helper processes under the app that owns them.
+A browser and its helpers then become one row. Press ⌘F to search by name, PID, or user.
+Press Space to freeze the list while you read it.
+Click a row to see its parent process, owning app, and recent history. An app's details list its member processes.
+
+Each feature teaches one GPUI idea, and the README walks through the source in seven steps.
+A background task collects samples, so slow system calls stay off the UI thread.
+The table builds only the rows on screen, so offscreen rows create no chart geometry.
+The window redraws when new data arrives. There is no animation loop.
+Fixture mode swaps live data for fixed synthetic data, so every experiment shows the same screen.
+Interaction tests drive real clicks and typing in a headless GPUI window.
+
+Watching your Mac should not slow it down.
+We measured the optimized build for 30 seconds on a 12-core Apple Silicon Mac with about 740 processes running.
+It averaged 4.47% of one CPU core and peaked at 137.81 MiB of resident memory.
+Pause stops sampling, and the 2-second and 5-second intervals sample less often.
+
+"I wanted to learn GPUI from an app I would leave running every day," said fpcmotif, who built Monitor GPUI.
+"Toy examples never showed me how to feed a window live data without freezing it.
+Here every hard part is real, and the whole app still fits in an afternoon of reading."
+
+"I followed the README's reading path over lunch, then added a sort column that afternoon," said Sam Rivera [hypothetical customer], a backend developer learning Rust UI.
+"Later my laptop fan spun up. Monitor GPUI showed a browser helper at 90% CPU.
+I knew exactly which code had drawn that row."
+
+The source is at [github.com/fpcMotif/monitor-gpui](https://github.com/fpcMotif/monitor-gpui) under the [license] license.
+It needs macOS, Apple's command-line developer tools, and Mise. From the repository folder, run:
+
+```sh
+mise trust
+mise install
+mise run run
+```
+
+Run `mise run fixture` to open the same window with synthetic data.
 
 ## Customer FAQ
 
-### Who is this for?
+### Who is Monitor GPUI for?
 
-The first user is a Mac developer who wants to understand resource use while learning native Rust UI development.
-The dashboard should also be understandable without reading its source.
-Learning GPUI is the project's primary purpose; useful monitoring gives those lessons a concrete application.
+It is for Rust developers on a Mac who want to learn GPUI from a working app.
+The dashboard should also make sense to someone who never opens the source.
+Learning GPUI comes first. The monitor gives each lesson a real job.
 
-### What problem should it solve first?
+### What do I need to run it?
 
-Help someone answer two questions within one window.
+You need a Mac with Apple's command-line developer tools and Mise.
+Mise installs the pinned Rust 1.98.1 toolchain and build cache.
+No account, API key, or cloud service is needed.
+Version 0.1 has been verified only on macOS 27.0 on Apple Silicon.
 
-- Which application or process is using the most CPU or memory right now?
-- Is its recent usage steady, rising, or briefly spiking?
+### How do I find what is slowing my Mac?
 
-The app provides evidence for investigation. It does not automatically diagnose the cause of every slowdown.
+1. Open the app. Live data appears without setup.
+2. Check the CPU and memory charts at the top.
+3. Click % CPU or RAM in the table header to sort by that resource.
+4. Press ⌘2 if helper processes clutter the list.
+5. Click the busiest row to see its parent, owning app, and recent history.
+6. Press Space to pause, read the values, and press Space again to resume.
 
-### What does the main screen contain?
+The app shows evidence for an investigation. It does not diagnose the cause of a slowdown.
 
-| Area | What the user sees | Why it belongs |
-| --- | --- | --- |
-| Toolbar | Processes/Apps, pause, chart visibility, refresh interval, search | Control the investigation without leaving the dashboard |
-| Resource strip | CPU, memory, disk I/O, network I/O and recent history | Establish the system's current activity |
-| Main table | Name, CPU, memory, histories, threads, PID, user where available | Find and compare resource consumers |
-| Footer | Process count, sampling state, system summary | Explain what the current view represents |
+### What does the window contain?
 
-The initial visual reference is Reaper Monitor's dense, dark dashboard.
-Preserve its readable hierarchy and compact spacing while keeping the first milestone small.
-Matching every Reaper control or pixel is not an acceptance requirement.
+| Area | Contents |
+| --- | --- |
+| Toolbar | Processes or Apps, pause, view menu, chart toggle, refresh interval, search |
+| Resource strip | CPU, memory, disk read and write, network received and sent, each with recent history |
+| Table | Name, CPU, CPU history, RAM, RAM history, threads, PID or process count, user |
+| Detail sheet | PID, parent, app, user, threads, CPU, memory, and history for one row; member processes for an app |
+| Footer | Row count, system CPU, cores, uptime, history window, and data source |
 
-### What is the main user journey?
+Shortcuts are ⌘F for search, Space for pause, ⌘1 for Processes, ⌘2 for Apps, Escape to close menus and details, and ⌘Q to quit.
 
-1. Open the app and see live system activity without setup.
-2. Check whether CPU or memory usage is high.
-3. Sort the table by that resource to find the largest consumers.
-4. Switch to Apps when helper processes make the list difficult to understand.
-5. Search for an application and inspect its recent usage.
-6. Pause to read values, then resume monitoring.
+### How is this different from Activity Monitor?
 
-### Why use this alongside Activity Monitor or Reaper?
+Activity Monitor remains the better tool for detailed diagnosis, energy use, and quitting processes.
+Monitor GPUI keeps a history chart on every row and groups helpers by app in one compact window.
+Its main difference is that you can read and change all of its source.
+It does not claim more accurate numbers than Activity Monitor.
 
-This project's value is an understandable GPUI implementation of a useful native dashboard.
-It does not yet establish superior accuracy, speed, or diagnostic coverage over those applications.
-Existing tools remain appropriate for detailed diagnosis and operating-system actions.
+### Will monitoring slow my Mac?
 
-### Will monitoring make the Mac slower?
+Collecting data and drawing charts both cost CPU and memory.
+In one 30-second idle run, the optimized build averaged 4.47% of one core and peaked at 137.81 MiB RSS.
+That is one run on one Mac, not a guarantee. Pause stops sampling. Slower intervals sample less often.
+Conditions are in [VERIFICATION.md](VERIFICATION.md). Raw samples are in `artifacts/performance-release-30s.txt`.
 
-Collecting data and drawing charts have costs. The design must keep them visible and bounded.
-The default interval is one second, with slower options and pause available.
-Efficiency claims require optimized-build measurements with documented conditions.
+### Does it send my data anywhere?
 
-### Does it upload process information?
+It has no account, telemetry, or cloud service. It reads process data on your Mac and shows it in the window.
 
-The monitoring flow collects and displays local system data without requiring a cloud service.
-Cloud analysis, accounts, and telemetry are outside this milestone.
+### Can it quit or kill a process?
 
-### What will it deliberately leave out?
+No. Version 0.1 only reads data. Use Activity Monitor or `kill` to stop a process.
 
-GPU utilization, energy attribution, process termination, process trees, alerts, historical storage, and full settings parity are deferred.
-Jev and AI integrations are also deferred. None is necessary to learn the core dashboard architecture.
+### Why do some numbers differ from Activity Monitor?
+
+Per-process CPU can exceed 100% when several cores are busy. System CPU is normalized across all cores.
+Disk rates sum sysinfo volume counters. Shared APFS devices can be counted twice, and unavailable counters show as zero.
+Network totals sum all interfaces and can include local or tunnel traffic.
+Some protected processes hide their path or user.
+Without root, macOS does not report CPU, memory, or threads for other users' processes, including root's.
+Those cells show a dash instead of zero and sort last. So does an app with such a member.
+Monitor GPUI does not copy Activity Monitor's accounting rules.
+
+### What is not in version 0.1?
+
+GPU use, energy attribution, process termination, process trees, alerts, saved history, and full settings are out.
+Jev and AI features are also out. None of them is needed to learn the core GPUI architecture.
 
 ## Internal FAQ
+
+### Why a developer, and not every Mac user?
+
+Every Mac user would expect a signed, notarized download. Version 0.1 is built from source with Mise.
+Only developers will do that, and developers also get the second benefit, readable source.
+Reaching every Mac user is a packaging project, not a feature.
+
+### What does the headline commit us to?
+
+"Under 2,000 lines" is a promise to the reader, not a statistic.
+On September 25, 2026, `wc -l src/*.rs` counts 1,985 lines. That leaves 15.
+`src/ui.rs` holds 1,535 of them.
+Before the next feature, decide: trim `src/ui.rs` to keep the promise, or change the headline.
+The other commitments are idle CPU at or below 5% of one core, three setup commands, and local-only data.
+
+### What must be true before this press release goes out?
+
+| Launch requirement | Evidence needed | Status on September 25, 2026 |
+| --- | --- | --- |
+| Readers may legally copy and change the code | A license file in the repository | Missing. The GitHub repository is public with no license. |
+| Launch revision is on `main` | Detail sheet, view menu, and design sync committed and pushed | Uncommitted in the working tree |
+| Launch date, city, and license chosen | Filled brackets in this press release | Open |
+| All checks pass on the launch revision | Recorded `mise run test` and `mise run check` output | Last record: 4 interaction tests, 1 live probe, 26 of 26 design checks. Four newer interaction tests have no recorded run. |
+| Idle overhead within 5% CPU and 512 MiB | `scripts/measure.sh` on the release build | One run passed. It predates the design sync and detail sheet. |
+| Input stays responsive while sampling and scrolling | Input-to-display latency under load | Not measured |
+| Memory stays bounded over hours | Long run with process churn | Not verified |
+| A learner completes the README exercise | Observed session: change a chart color, add a sort field, rerun checks | Pending |
+| It works beyond one Mac | Runs on another macOS version or an Intel Mac | Only macOS 27.0 on Apple Silicon verified |
+| Accessibility and text input work | VoiceOver and IME checks | Not verified |
+
+The four newer interaction tests cover row details, app members, closing details when a row hides, and the view menu.
 
 ### What matters most when decisions conflict?
 
 Correct, understandable information comes first. Responsive interaction and low overhead follow.
-Keep the implementation teachable, then improve visual fidelity within those constraints.
-A decorative effect does not justify continuous redraws or substantially more code.
+Keep the implementation teachable, then improve visual fidelity within those limits.
+A decorative effect does not justify continuous redraws or much more code.
 
 ### Which technical choices support the experience?
 
-| Product need | Implementation direction | GPUI lesson |
+| Product need | Implementation | GPUI lesson |
 | --- | --- | --- |
-| Input remains responsive during collection | Collect system data on a background executor | Tasks and entity lifetimes |
-| A long process list stays inexpensive | Render visible rows through a virtual list | Layout and list rendering |
-| Charts do not accumulate unlimited data | Bound histories to 60 samples | State ownership and lifecycle |
-| Idle UI avoids continuous animation | Request redraws after state changes | Entity updates and notification |
-| UI experiments remain reproducible | Provide explicit synthetic fixture data | Separating presentation from collection |
-| Setup remains repeatable | Pin Rust and mbx through Mise | Reproducible project commands |
+| Input stays responsive during collection | Collect system data on a background executor | Tasks and entity lifetimes |
+| A long process list stays cheap | Render visible rows through a virtual list | Layout and list rendering |
+| Charts do not grow without limit | Bound histories to 60 samples | State ownership and lifecycle |
+| An idle window does no work | Request redraws only after state changes | Entity updates and notification |
+| UI experiments repeat exactly | Provide explicit synthetic fixture data | Separating presentation from collection |
+| Setup repeats on any Mac | Pin Rust and mbx through Mise | Reproducible project commands |
 
-### How will we know the first milestone succeeds?
+### What are the main risks?
 
-| Requirement | Evidence required | Current status |
-| --- | --- | --- |
-| Live metrics reach the real app | Binary probe and native window inspection | Observed |
-| Search, grouping, sorting, pause, and chart controls work | Repeatable GPUI interaction checks | Five total tests pass, including the live probe |
-| The dashboard looks coherent | Inspect native UI and fixture images | Observed; full visual parity is unclaimed |
-| Monitoring overhead stays within the initial limits | Visible release app, one-second updates, recorded CPU/RSS run | One 30-second run passed |
-| Interaction stays responsive under load | Measure input-to-display latency while sampling and scrolling | Not measured yet |
-| Memory remains bounded over time | Longer runtime with process churn | Not verified yet |
-| A learner can understand a small change | Follow the README, alter one visible behavior, rerun checks | Learning path documented; user exercise pending |
+`gpui-kit` is pinned to exactly 0.6.6. The README already records one GPUI version mismatch, with gpui-agent.
+Each upgrade can break the reading path, so recheck the README steps after it.
 
-The initial overhead ceilings are 5% average CPU of one core and 512 MiB peak RSS.
-The recorded release run averaged 4.47% CPU and peaked at 137.81 MiB RSS.
-These are an early baseline, not a claim that the dashboard is the fastest or most efficient available.
-Conditions and artifacts are in [VERIFICATION.md](VERIFICATION.md).
+The visual design closely follows Reaper Monitor. The project contains no Reaper code or branding assets.
+The name, screenshots, and launch page must not suggest a connection to Reaper.
 
-### Which limitations affect trust in the numbers?
+A React Native macOS port exists on the `codex/react-native-legend-migration` branch.
+If that port replaces GPUI, this press release no longer describes the product.
 
-Some protected processes expose incomplete metadata.
-Disk counters may double-count shared APFS devices, while unavailable counters can appear as zero.
-Network totals can include tunnel and local traffic.
-Per-process CPU can exceed 100%; system CPU is normalized across all cores.
-These limitations must remain documented until the underlying collection supports stronger guarantees.
+### What happens after launch?
 
-### What should happen before adding more features?
+Measure input latency under load and memory over a long run before making stronger performance claims.
+Watch one learner follow the README exercise.
+Choose one small improvement from that evidence, and verify it before choosing another.
+A new feature must name a concrete monitoring benefit or a specific GPUI lesson.
 
-Use this description to evaluate the current dashboard with its intended learner.
-Then measure interaction latency and longer-running memory behavior before making stronger performance claims.
-Choose one small improvement supported by that evidence, and complete its verification before choosing another.
-New features should explain either a concrete monitoring benefit or a specific GPUI lesson.
+## Method
 
-## Method reference
-
-Amazon describes PR/FAQ as a proposed launch announcement paired with questions about the customer experience.
-This document adapts that method to a local learning project.
+Amazon writes a launch press release and FAQ before building, so the team agrees on the customer experience first.
+This draft follows that format.
+The press release runs headline, subheading, summary, problem, solution, leader quote, customer quote, and how to start.
 Source: [Amazon's explanation of its working backwards process](https://www.aboutamazon.com/news/workplace/an-insider-look-at-amazons-culture-and-processes).

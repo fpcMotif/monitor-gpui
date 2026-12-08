@@ -1,21 +1,24 @@
+use std::collections::HashMap;
 use std::path::{Component, Path};
 use std::time::Instant;
 
 use serde::Serialize;
 use sysinfo::{
-    CpuRefreshKind, DiskRefreshKind, Disks, Networks, ProcessRefreshKind, ProcessesToUpdate,
-    System, UpdateKind, Users,
+    CpuRefreshKind, DiskRefreshKind, Disks, MINIMUM_CPU_UPDATE_INTERVAL, Networks,
+    ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, Users,
 };
 
-#[derive(Clone, Debug, Serialize)]
+/// CPU, memory, and threads are `None`, not zero, when macOS refuses to report them.
+/// Without root it refuses them for processes owned by root or other users.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Process {
     pub pid: u32,
     pub parent: Option<u32>,
     pub start_time: u64,
     pub name: String,
     pub app: Option<String>,
-    pub cpu: f32,
-    pub memory: u64,
+    pub cpu: Option<f32>,
+    pub memory: Option<u64>,
     pub threads: Option<u32>,
     pub user: String,
 }
@@ -41,6 +44,9 @@ pub struct Collector {
     disks: Disks,
     users: Users,
     last_sample: Instant,
+    /// Lifetime CPU time of each readable process at the last sample, in Mach ticks.
+    cpu_ticks: HashMap<(u32, u64), u64>,
+    nanos_per_tick: f64,
 }
 
 impl Default for Collector {
@@ -54,19 +60,23 @@ impl Collector {
         let mut system = System::new();
         system.refresh_cpu_list(CpuRefreshKind::everything());
         system.refresh_memory();
-        system.refresh_processes_specifics(ProcessesToUpdate::All, true, process_refresh_kind());
 
         let networks = Networks::new_with_refreshed_list();
         let disks = Disks::new_with_refreshed_list_specifics(disk_refresh_kind());
         let users = Users::new_with_refreshed_list();
 
-        Self {
+        let mut collector = Self {
             system,
             networks,
             disks,
             users,
             last_sample: Instant::now(),
-        }
+            cpu_ticks: HashMap::new(),
+            nanos_per_tick: nanos_per_tick(),
+        };
+        // CPU use is the change between two readings of CPU time. This takes the first.
+        collector.sample();
+        collector
     }
 
     pub fn sample(&mut self) -> Snapshot {
@@ -108,6 +118,9 @@ impl Collector {
             .map(|network| network.transmitted())
             .sum::<u64>();
 
+        // Like sysinfo, count a shorter interval as the minimum, so a quick reading cannot spike.
+        let cpu_seconds = elapsed.max(MINIMUM_CPU_UPDATE_INTERVAL.as_secs_f64());
+        let mut cpu_ticks = HashMap::with_capacity(self.cpu_ticks.len());
         let mut processes: Vec<Process> = self
             .system
             .processes()
@@ -122,6 +135,18 @@ impl Collector {
                             .unwrap_or_else(|| format!("{}", **uid))
                     })
                     .unwrap_or_else(|| "Unknown".to_owned());
+                let identity = (pid.as_u32(), process.start_time());
+                let task = task_info(pid.as_u32());
+                let cpu = task.map(|task| {
+                    cpu_ticks.insert(identity, task.cpu_ticks);
+                    // A new process has no earlier reading. sysinfo also reports 0 for it.
+                    self.cpu_ticks.get(&identity).map_or(0., |before| {
+                        let busy = task.cpu_ticks.saturating_sub(*before) as f64
+                            * self.nanos_per_tick
+                            / 1e9;
+                        (busy / cpu_seconds * 100.) as f32
+                    })
+                });
 
                 Process {
                     pid: pid.as_u32(),
@@ -129,14 +154,19 @@ impl Collector {
                     start_time: process.start_time(),
                     name: process.name().to_string_lossy().into_owned(),
                     app: process.exe().and_then(app_name),
-                    cpu: process.cpu_usage(),
-                    memory: process.memory(),
-                    threads: thread_count(pid.as_u32()),
+                    cpu,
+                    memory: task.map(|task| task.memory),
+                    threads: task.and_then(|task| task.threads),
                     user,
                 }
             })
             .collect();
-        processes.sort_by(|left, right| right.cpu.total_cmp(&left.cpu));
+        self.cpu_ticks = cpu_ticks;
+        // Busiest first. Processes macOS would not report on come last.
+        processes.sort_by(|left, right| match (right.cpu, left.cpu) {
+            (Some(right), Some(left)) => right.total_cmp(&left),
+            (right, left) => right.is_some().cmp(&left.is_some()),
+        });
 
         Snapshot {
             cpu: self.system.global_cpu_usage().clamp(0.0, 100.0),
@@ -155,9 +185,9 @@ impl Collector {
 }
 
 fn process_refresh_kind() -> ProcessRefreshKind {
+    // CPU and memory come from `task_info`, which reports a refused read as unknown.
+    // sysinfo reports zeros instead, and would repeat the same system call.
     ProcessRefreshKind::nothing()
-        .with_cpu()
-        .with_memory()
         .with_exe(UpdateKind::OnlyIfNotSet)
         .with_user(UpdateKind::OnlyIfNotSet)
         .without_tasks()
@@ -188,8 +218,19 @@ fn app_name(executable: &Path) -> Option<String> {
         })
 }
 
+/// What one `PROC_PIDTASKINFO` read reports about a process.
+#[derive(Clone, Copy)]
+struct TaskInfo {
+    /// Lifetime user and system CPU time, in Mach ticks.
+    cpu_ticks: u64,
+    /// Resident memory in bytes, the figure sysinfo's `Process::memory()` reports.
+    memory: u64,
+    threads: Option<u32>,
+}
+
+/// Without root, macOS refuses this read for processes owned by root or other users.
 #[cfg(target_os = "macos")]
-fn thread_count(pid: u32) -> Option<u32> {
+fn task_info(pid: u32) -> Option<TaskInfo> {
     let pid = libc::c_int::try_from(pid).ok()?;
     let size = libc::c_int::try_from(std::mem::size_of::<libc::proc_taskinfo>()).ok()?;
     let mut info = std::mem::MaybeUninit::<libc::proc_taskinfo>::uninit();
@@ -207,12 +248,33 @@ fn thread_count(pid: u32) -> Option<u32> {
         return None;
     }
     let info = unsafe { info.assume_init() };
-    u32::try_from(info.pti_threadnum).ok()
+    Some(TaskInfo {
+        cpu_ticks: info.pti_total_user.saturating_add(info.pti_total_system),
+        memory: info.pti_resident_size,
+        threads: u32::try_from(info.pti_threadnum).ok(),
+    })
 }
 
 #[cfg(not(target_os = "macos"))]
-fn thread_count(_pid: u32) -> Option<u32> {
+fn task_info(_pid: u32) -> Option<TaskInfo> {
     None
+}
+
+/// Mach ticks are not nanoseconds on Apple silicon.
+#[cfg(target_os = "macos")]
+#[allow(deprecated)] // libc defers to the mach2 crate; one call does not justify that dependency.
+fn nanos_per_tick() -> f64 {
+    let mut timebase = libc::mach_timebase_info { numer: 0, denom: 0 };
+    let status = unsafe { libc::mach_timebase_info(&mut timebase) };
+    if status != libc::KERN_SUCCESS || timebase.denom == 0 {
+        return 1.;
+    }
+    f64::from(timebase.numer) / f64::from(timebase.denom)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn nanos_per_tick() -> f64 {
+    1.
 }
 
 pub fn fixture() -> Snapshot {
@@ -233,8 +295,8 @@ pub fn fixture() -> Snapshot {
                 start_time: 1_000,
                 name: "Atlas".to_owned(),
                 app: Some("Atlas".to_owned()),
-                cpu: 35.0,
-                memory: 500_000_000,
+                cpu: Some(35.0),
+                memory: Some(500_000_000),
                 threads: Some(12),
                 user: "demo".to_owned(),
             },
@@ -244,8 +306,8 @@ pub fn fixture() -> Snapshot {
                 start_time: 1_001,
                 name: "Atlas Helper".to_owned(),
                 app: Some("Atlas".to_owned()),
-                cpu: 15.0,
-                memory: 100_000_000,
+                cpu: Some(15.0),
+                memory: Some(100_000_000),
                 threads: Some(6),
                 user: "demo".to_owned(),
             },
@@ -255,8 +317,8 @@ pub fn fixture() -> Snapshot {
                 start_time: 2_000,
                 name: "Terminal".to_owned(),
                 app: Some("Terminal".to_owned()),
-                cpu: 5.0,
-                memory: 50_000_000,
+                cpu: Some(5.0),
+                memory: Some(50_000_000),
                 threads: Some(4),
                 user: "demo".to_owned(),
             },
@@ -266,10 +328,56 @@ pub fn fixture() -> Snapshot {
                 start_time: 1,
                 name: "kernel_task".to_owned(),
                 app: None,
-                cpu: 3.0,
-                memory: 200_000_000,
+                cpu: Some(3.0),
+                memory: Some(200_000_000),
                 threads: Some(2),
                 user: "root".to_owned(),
+            },
+            Process {
+                pid: 301,
+                parent: None,
+                start_time: 3_000,
+                name: "Vault".to_owned(),
+                app: Some("Vault".to_owned()),
+                cpu: Some(2.0),
+                memory: Some(80_000_000),
+                threads: Some(5),
+                user: "demo".to_owned(),
+            },
+            // Owned by root, so macOS refuses to report its resources without root.
+            Process {
+                pid: 302,
+                parent: None,
+                start_time: 3_001,
+                name: "Vault Helper".to_owned(),
+                app: Some("Vault".to_owned()),
+                cpu: None,
+                memory: None,
+                threads: None,
+                user: "root".to_owned(),
+            },
+            // Readable and idle: a measured zero.
+            Process {
+                pid: 401,
+                parent: None,
+                start_time: 4_000,
+                name: "mdworker".to_owned(),
+                app: None,
+                cpu: Some(0.0),
+                memory: Some(20_000_000),
+                threads: Some(3),
+                user: "demo".to_owned(),
+            },
+            Process {
+                pid: 402,
+                parent: None,
+                start_time: 4_001,
+                name: "coreaudiod".to_owned(),
+                app: None,
+                cpu: None,
+                memory: None,
+                threads: None,
+                user: "_coreaudiod".to_owned(),
             },
         ],
         gpu: None,

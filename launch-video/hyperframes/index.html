@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=block" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      /* Same palette and type as launch-video/remotion/src/theme.ts. */
+      :root {
+        --ground: #121317;
+        --surface: #1b1c21;
+        --raised: #24252b;
+        --ink: #e8e8ed;
+        --muted: #a3a5b1;
+        --rule: #2d2f37;
+        --accent: #e3ac4b;
+        --mem: #cf92b1;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #121317;
+        color: #e8e8ed;
+        font-family: "Schibsted Grotesk", -apple-system, "Helvetica Neue", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: radial-gradient(120% 90% at 22% 12%, #1b1c22 0%, #121317 62%);
+      }
+      .scene { position: absolute; inset: 0; opacity: 0; }
+      .mono { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; }
+      .headline { font-weight: 800; font-size: 80px; letter-spacing: -2.5px; line-height: 1.05; }
+      .lede { font-size: 34px; color: var(--muted); margin-top: 10px; }
+      .fine { position: absolute; left: 140px; bottom: 86px; font-size: 22px; color: var(--muted); }
+
+      /* Hook */
+      #hook-chart { position: absolute; inset: 0; }
+      .hook-text { position: absolute; left: 140px; top: 130px; font-weight: 800; font-size: 118px; line-height: 1.04; letter-spacing: -3.5px; }
+
+      /* Title and end card */
+      .brand { display: flex; align-items: center; gap: 36px; }
+      .brand .name { font-weight: 800; font-size: 176px; letter-spacing: -6px; line-height: 1; }
+      .num { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; font-weight: 500; color: var(--accent); letter-spacing: -2px; }
+
+      /* Demo */
+      .caption {
+        position: absolute;
+        left: 110px;
+        top: 0;
+        bottom: 0;
+        width: 399px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 24px;
+        opacity: 0;
+      }
+      .caption .title { font-weight: 700; font-size: 52px; line-height: 1.08; letter-spacing: -1px; }
+      .caption .body { font-size: 26px; line-height: 1.35; color: var(--muted); }
+      .key {
+        align-self: flex-start;
+        padding: 8px 20px;
+        border-radius: 12px;
+        border: 2px solid var(--rule);
+        border-bottom-width: 6px;
+        background: var(--raised);
+        font-weight: 600;
+        font-size: 30px;
+      }
+      #app-window {
+        position: absolute;
+        left: 565.3px;
+        top: 94px;
+        width: 1264.7px;
+        height: 860px;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #1e1e22;
+        box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.08), 0 40px 90px -30px rgba(0, 0, 0, 0.8);
+      }
+      /* Captures are 2x renders of the 1000 × 680 pt window: 2000 × 1360 px, shown at 860 px tall. */
+      .app-scale { position: absolute; width: 2000px; height: 1360px; transform-origin: 0 0; transform: scale(0.632353); }
+      #cam { position: absolute; inset: 0; }
+      #cam img { position: absolute; left: 0; top: 0; width: 2000px; height: 1360px; }
+      .lights { position: absolute; left: 34px; top: 26px; display: flex; gap: 16px; }
+      .lights i { display: block; width: 24px; height: 24px; border-radius: 12px; }
+      .focus {
+        position: absolute;
+        border: 5px solid var(--accent);
+        border-radius: 18px;
+        box-shadow: 0 0 48px rgba(227, 172, 75, 0.4);
+        opacity: 0;
+      }
+      #demo-note { position: absolute; right: 90px; top: 976px; font-size: 18px; color: var(--muted); }
+
+      /* Mechanism */
+      #mech-svg { position: absolute; left: 140px; top: 300px; }
+      .svg-mono { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; }
+      .svg-sans { font-family: "Schibsted Grotesk", -apple-system, sans-serif; }
+      .chips { position: absolute; left: 140px; top: 850px; display: grid; grid-template-columns: max-content max-content; gap: 14px; }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        border-radius: 999px;
+        border: 2px solid rgba(227, 172, 75, 0.53);
+        background: rgba(227, 172, 75, 0.08);
+        font-size: 24px;
+        font-weight: 600;
+      }
+      .chip i { width: 10px; height: 10px; border-radius: 5px; background: var(--accent); }
+
+      /* Efficiency */
+      .meter-row { display: flex; justify-content: space-between; align-items: baseline; }
+      .meter-name { font-size: 36px; font-weight: 600; }
+      .meter-value { font-size: 72px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .meter-value span { font-size: 40px; color: var(--muted); }
+      .track { position: relative; height: 26px; border-radius: 6px; background: var(--raised); margin-top: 14px; }
+      .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; }
+      .budget { font-size: 24px; color: var(--muted); margin-top: 12px; text-align: right; }
+
+      /* Get started */
+      .terminal {
+        position: absolute;
+        left: 140px;
+        top: 440px;
+        width: 1100px;
+        border-radius: 16px;
+        border: 1.5px solid var(--rule);
+        background: #0d0e11;
+        box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.9);
+      }
+      .terminal .bar { display: flex; gap: 12px; padding: 18px 22px; border-bottom: 1.5px solid var(--rule); }
+      .terminal .bar i { width: 16px; height: 16px; border-radius: 8px; }
+      .terminal .lines { padding: 30px 36px 36px; font-size: 44px; line-height: 1.6; }
+      .prompt { color: var(--accent); }
+      .cursor { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="46" data-width="1920" data-height="1080">
+      <!-- 1. Hook: a CPU chart draws in while the question lands. -->
+      <section id="hook" class="clip scene" data-start="0" data-duration="3.25" data-track-index="1">
+        <svg id="hook-chart" width="1920" height="1080" viewBox="0 0 1920 1080">
+          <defs>
+            <clipPath id="hook-clip"><rect id="hook-reveal" x="0" y="0" width="0" height="1080" /></clipPath>
+          </defs>
+          <g id="hook-grid"></g>
+          <g clip-path="url(#hook-clip)">
+            <path id="hook-area" fill="#b0822f" fill-opacity="0.85" />
+            <polyline id="hook-line" fill="none" stroke="#e3ac4b" stroke-width="4" stroke-linejoin="round" />
+          </g>
+          <g id="hook-head" opacity="0">
+            <line id="hook-guide" stroke="#e8e8ed" stroke-opacity="0.35" stroke-width="2" />
+            <circle id="hook-dot" r="9" fill="#e3ac4b" />
+            <text id="hook-readout" class="svg-mono" fill="#e8e8ed" font-size="30" font-weight="500"></text>
+          </g>
+        </svg>
+        <div class="hook-text">
+          <div id="hook-1">Your Mac feels slow.</div>
+          <div id="hook-2" style="color: #e3ac4b">Which app is it?</div>
+        </div>
+      </section>
+
+      <!-- 2. Title card. -->
+      <section id="title" class="clip scene" data-start="3.25" data-duration="3.75" data-track-index="1">
+        <div style="position: absolute; left: 140px; top: 250px; display: flex; flex-direction: column; gap: 26px">
+          <div id="title-brand" class="brand">
+            <svg width="150" height="70.6" viewBox="0 0 34 16"><polyline points="1,12 5,8 9,11 13,6 17,10 21,4 25,9 29,5 33,8" fill="none" stroke="#e3ac4b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
+            <div class="name">Monitor GPUI</div>
+          </div>
+          <div id="title-sub" style="font-weight: 600; font-size: 58px; line-height: 1.18; letter-spacing: -1px; color: #a3a5b1; max-width: 1500px">
+            Shows what is using your Mac, in under <span class="num">2,000</span> lines of Rust you can read.
+          </div>
+        </div>
+        <div id="title-foot" class="mono" style="position: absolute; left: 140px; bottom: 110px; font-size: 26px; color: #a3a5b1; letter-spacing: 1px">
+          Version 0.1 · native macOS · built on GPUI, the UI framework behind Zed
+        </div>
+      </section>
+
+      <!-- 3. Product demo on real GPUI captures (fixture data). -->
+      <section id="demo" class="clip scene" data-start="7" data-duration="21.667" data-track-index="1">
+        <div class="caption" id="cap-0">
+          <div class="title">Every process, with its own history.</div>
+          <div class="body">Live CPU, memory, disk, and network charts sit above the list.</div>
+        </div>
+        <div class="caption" id="cap-1">
+          <div class="key" id="key-1">⌘2</div>
+          <div class="title">Helpers fold into the app that owns them.</div>
+          <div class="body">Atlas 35.0% and Atlas Helper 15.0% become one Atlas row at 50.0%.</div>
+        </div>
+        <div class="caption" id="cap-2">
+          <div class="key" id="key-2">Click</div>
+          <div class="title">Open an app to see its processes.</div>
+        </div>
+        <div class="caption" id="cap-3">
+          <div class="key" id="key-3">⌘F</div>
+          <div class="title">Search by name, PID, or user.</div>
+        </div>
+        <div class="caption" id="cap-4">
+          <div class="key" id="key-4">Click</div>
+          <div class="title">Every row opens its parent, app, and history.</div>
+        </div>
+        <div class="caption" id="cap-5">
+          <div class="key" id="key-5">Space</div>
+          <div class="title">Freeze the list while you read it.</div>
+        </div>
+
+        <div id="app-window">
+          <div class="app-scale">
+            <div id="cam">
+              <img id="shot-0" src="assets/processes.png" alt="" />
+              <img id="shot-1" src="assets/apps.png" alt="" style="opacity: 0" />
+              <img id="shot-2" src="assets/app-detail.png" alt="" style="opacity: 0" />
+              <img id="shot-3" src="assets/search-atlas.png" alt="" style="opacity: 0" />
+              <img id="shot-4" src="assets/process-detail.png" alt="" style="opacity: 0" />
+              <img id="shot-5" src="assets/paused.png" alt="" style="opacity: 0" />
+              <div class="lights"><i style="background: #ff5f57"></i><i style="background: #febc2e"></i><i style="background: #28c840"></i></div>
+              <!-- Focus boxes in captured pixels: the box plus 8 px of padding on each side. -->
+              <div class="focus" data-step="0" style="left: -8px; top: 68px; width: 2016px; height: 178px"></div>
+              <div class="focus" data-step="1" style="left: 0px; top: 284px; width: 2000px; height: 72px"></div>
+              <div class="focus" data-step="2" style="left: 1358px; top: 964px; width: 644px; height: 112px"></div>
+              <div class="focus" data-step="3" style="left: 1452px; top: 4px; width: 536px; height: 66px"></div>
+              <div class="focus" data-step="4" style="left: 0px; top: 972px; width: 556px; height: 298px"></div>
+              <div class="focus" data-step="5" style="left: 426px; top: 4px; width: 174px; height: 66px"></div>
+              <div class="focus" data-step="5" style="left: 1048px; top: 1300px; width: 116px; height: 60px"></div>
+            </div>
+          </div>
+        </div>
+        <div id="demo-note" class="mono">Fixture data, rendered by GPUI's Metal renderer</div>
+      </section>
+
+      <!-- 4. Mechanism: one sample's path from the system to the screen. -->
+      <section id="mech" class="clip scene" data-start="28.667" data-duration="6.5" data-track-index="1">
+        <div style="position: absolute; left: 140px; top: 96px">
+          <div id="mech-head" class="headline">Built to teach GPUI.</div>
+          <div id="mech-lede" class="lede">Follow one sample from your Mac to the screen.</div>
+        </div>
+        <svg id="mech-svg" viewBox="0 0 1000 318" width="1640" height="521.6">
+          <defs>
+            <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a3a5b1" /></marker>
+            <marker id="m-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e3ac4b" /></marker>
+          </defs>
+          <g id="mech-edges" opacity="0">
+            <path d="M 900 70 V 38 H 110 V 66" fill="none" stroke="#a3a5b1" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m)" />
+            <text class="svg-mono" x="505" y="30" fill="#a3a5b1" font-size="12" text-anchor="middle">timer: 0.5, 1, 2 or 5 s, then repeat</text>
+            <path d="M 150 134 V 252 H 196" fill="none" stroke="#e3ac4b" stroke-width="1.6" marker-end="url(#m-hot)" />
+            <text class="svg-mono" x="158" y="206" fill="#e3ac4b" font-size="12">spawn</text>
+            <path d="M 390 252 H 480 V 138" fill="none" stroke="#e3ac4b" stroke-width="1.6" marker-end="url(#m-hot)" />
+            <text class="svg-mono" x="488" y="206" fill="#e3ac4b" font-size="12">Snapshot</text>
+            <path d="M 560 102 H 636" fill="none" stroke="#a3a5b1" stroke-width="1.6" marker-end="url(#m)" />
+            <text class="svg-mono" x="571" y="93" fill="#a3a5b1" font-size="12">notify()</text>
+            <path d="M 760 102 H 816" fill="none" stroke="#a3a5b1" stroke-width="1.6" marker-end="url(#m)" />
+            <text class="svg-mono" x="769" y="93" fill="#a3a5b1" font-size="12">builds</text>
+            <text class="svg-sans" x="30" y="166" fill="#a3a5b1" font-size="11.5" font-weight="600" letter-spacing="1.2">UI THREAD</text>
+            <line x1="20" x2="990" y1="180" y2="180" stroke="#a3a5b1" stroke-opacity="0.45" stroke-dasharray="2 5" />
+            <text class="svg-sans" x="30" y="306" fill="#a3a5b1" font-size="11.5" font-weight="600" letter-spacing="1.2">BACKGROUND EXECUTOR</text>
+          </g>
+          <g id="node-0" opacity="0">
+            <rect x="30" y="70" width="160" height="64" rx="6" fill="#1b1c21" stroke="#a3a5b1" stroke-width="1.25" />
+            <rect id="lit-0" x="30" y="70" width="160" height="64" rx="6" fill="rgba(227,172,75,0.12)" stroke="#e3ac4b" stroke-width="2" opacity="0" />
+            <text class="svg-sans" x="110" y="98" text-anchor="middle" fill="#e8e8ed" font-size="15" font-weight="600">Sampling loop</text>
+            <text class="svg-mono" x="110" y="119" text-anchor="middle" fill="#a3a5b1" font-size="12">ends with the window</text>
+          </g>
+          <g id="node-1" opacity="0">
+            <rect x="200" y="220" width="190" height="64" rx="6" fill="#1b1c21" stroke="#e3ac4b" stroke-width="2" />
+            <text class="svg-mono" x="295" y="248" text-anchor="middle" fill="#e8e8ed" font-size="13.5" font-weight="500">Collector::sample()</text>
+            <text class="svg-mono" x="295" y="269" text-anchor="middle" fill="#a3a5b1" font-size="12">sysinfo, every process</text>
+          </g>
+          <g id="node-2" opacity="0">
+            <rect x="400" y="70" width="160" height="64" rx="6" fill="#1b1c21" stroke="#a3a5b1" stroke-width="1.25" />
+            <rect id="lit-2" x="400" y="70" width="160" height="64" rx="6" fill="rgba(227,172,75,0.12)" stroke="#e3ac4b" stroke-width="2" opacity="0" />
+            <text class="svg-mono" x="480" y="98" text-anchor="middle" fill="#e8e8ed" font-size="13.5" font-weight="500">accept()</text>
+            <text class="svg-mono" x="480" y="119" text-anchor="middle" fill="#a3a5b1" font-size="12">60 samples per row</text>
+          </g>
+          <g id="node-3" opacity="0">
+            <rect x="640" y="70" width="120" height="64" rx="6" fill="#1b1c21" stroke="#a3a5b1" stroke-width="1.25" />
+            <rect id="lit-3" x="640" y="70" width="120" height="64" rx="6" fill="rgba(227,172,75,0.12)" stroke="#e3ac4b" stroke-width="2" opacity="0" />
+            <text class="svg-mono" x="700" y="98" text-anchor="middle" fill="#e8e8ed" font-size="13.5" font-weight="500">render()</text>
+            <text class="svg-mono" x="700" y="119" text-anchor="middle" fill="#a3a5b1" font-size="12">no frame loop</text>
+          </g>
+          <g id="node-4" opacity="0">
+            <rect x="820" y="70" width="160" height="64" rx="6" fill="#1b1c21" stroke="#a3a5b1" stroke-width="1.25" />
+            <rect id="lit-4" x="820" y="70" width="160" height="64" rx="6" fill="rgba(227,172,75,0.12)" stroke="#e3ac4b" stroke-width="2" opacity="0" />
+            <text class="svg-mono" x="900" y="98" text-anchor="middle" fill="#e8e8ed" font-size="13.5" font-weight="500">uniform_list</text>
+            <text class="svg-mono" x="900" y="119" text-anchor="middle" fill="#a3a5b1" font-size="12">~18 of ~740 rows</text>
+          </g>
+          <circle id="mech-dot" r="6" fill="#e3ac4b" opacity="0" style="filter: drop-shadow(0 0 6px #e3ac4b)" />
+        </svg>
+        <div class="chips">
+          <div class="chip" id="chip-0"><i></i>Sampling runs off the UI thread</div>
+          <div class="chip" id="chip-1"><i></i>History stays at 60 samples</div>
+          <div class="chip" id="chip-2"><i></i>Redraws only after new data</div>
+          <div class="chip" id="chip-3"><i></i>Builds only the rows on screen</div>
+        </div>
+      </section>
+
+      <!-- 5. Efficiency: the one recorded idle run against its budget. -->
+      <section id="eff" class="clip scene" data-start="35.167" data-duration="4.5" data-track-index="1">
+        <div style="position: absolute; left: 140px; top: 110px; width: 1640px">
+          <div id="eff-head" class="headline">Watching your Mac should not slow it down.</div>
+          <div style="display: flex; flex-direction: column; gap: 70px; margin-top: 90px">
+            <div id="meter-0">
+              <div class="meter-row">
+                <div class="meter-name">CPU, one core</div>
+                <div class="meter-value mono"><b id="value-0" style="font-weight: 500">0.00</b><span>%</span></div>
+              </div>
+              <div class="track"><div class="fill" id="fill-0" style="background: #e3ac4b"></div></div>
+              <div class="budget mono">budget 5%</div>
+            </div>
+            <div id="meter-1">
+              <div class="meter-row">
+                <div class="meter-name">Resident memory, peak</div>
+                <div class="meter-value mono"><b id="value-1" style="font-weight: 500">0.00</b><span> MiB</span></div>
+              </div>
+              <div class="track"><div class="fill" id="fill-1" style="background: #cf92b1"></div></div>
+              <div class="budget mono">budget 512 MiB</div>
+            </div>
+          </div>
+        </div>
+        <div id="eff-fine" class="fine mono">One 30-second idle run of the optimized build · 12-core Apple Silicon Mac · about 740 processes · Sep 23, 2026</div>
+      </section>
+
+      <!-- 6. Get started, then the end card. -->
+      <section id="cta" class="clip scene" data-start="39.667" data-duration="6.333" data-track-index="1">
+        <div id="cta-steps" style="position: absolute; inset: 0">
+          <div style="position: absolute; left: 140px; top: 150px">
+            <div id="cta-head" class="headline">Run it in three commands.</div>
+            <div id="cta-lede" class="lede">macOS, Apple's command-line tools, and Mise. No account or API key.</div>
+          </div>
+          <div id="terminal" class="terminal">
+            <div class="bar"><i style="background: #ff5f57"></i><i style="background: #febc2e"></i><i style="background: #28c840"></i></div>
+            <div class="lines mono">
+              <div id="line-0" style="opacity: 0"><span class="prompt">$ </span><span class="typed"></span><span class="cursor">▌</span></div>
+              <div id="line-1" style="opacity: 0"><span class="prompt">$ </span><span class="typed"></span><span class="cursor">▌</span></div>
+              <div id="line-2" style="opacity: 0"><span class="prompt">$ </span><span class="typed"></span><span class="cursor">▌</span></div>
+            </div>
+          </div>
+        </div>
+        <div id="end-card" style="position: absolute; left: 140px; top: 300px; opacity: 0">
+          <div class="brand">
+            <svg width="140" height="65.9" viewBox="0 0 34 16"><polyline points="1,12 5,8 9,11 13,6 17,10 21,4 25,9 29,5 33,8" fill="none" stroke="#e3ac4b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
+            <div class="name" style="font-size: 160px; letter-spacing: -5.5px">Monitor GPUI</div>
+          </div>
+          <div style="font-size: 50px; font-weight: 600; color: #a3a5b1; margin-top: 30px">A native Mac activity monitor you can read end to end.</div>
+          <div class="mono" style="font-size: 46px; font-weight: 500; color: #e3ac4b; margin-top: 56px">github.com/fpcMotif/monitor-gpui</div>
+        </div>
+        <div id="end-fine" class="fine mono" style="bottom: 80px; font-size: 21px; opacity: 0">App screens use fixture data. Performance figures come from one idle run.</div>
+      </section>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const S = { hook: 0, title: 3.25, demo: 7, mech: 28.667, eff: 35.167, cta: 39.667, end: 46 };
+      const $ = (sel) => document.querySelector(sel);
+
+      // Rise into place without overshoot, matching the Remotion spring (damping 200).
+      const rise = (target, at, distance = 30, duration = 0.7) =>
+        tl.fromTo(target, { opacity: 0, y: distance }, { opacity: 1, y: 0, duration, ease: "power3.out" }, at);
+
+      // Runs `draw(localSeconds)` on every rendered frame between `start` and `start + duration`.
+      const drive = (start, duration, draw) => {
+        const clock = { t: 0 };
+        draw(0);
+        tl.fromTo(clock, { t: 0 }, { t: duration, duration, ease: "none", onUpdate: () => draw(clock.t) }, start);
+      };
+
+      // Scenes dip through the ground colour between one another.
+      const order = [["#hook", S.hook, S.title], ["#title", S.title, S.demo], ["#demo", S.demo, S.mech], ["#mech", S.mech, S.eff], ["#eff", S.eff, S.cta], ["#cta", S.cta, S.end]];
+      order.forEach(([sel, from, to], i) => {
+        if (i === 0) tl.set(sel, { opacity: 1 }, 0);
+        else tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, from);
+        if (to < S.end) tl.to(sel, { opacity: 0, duration: 0.3, ease: "none" }, to - 0.3);
+      });
+
+      /* 1. Hook */
+      const N = 96, BASE = 1010, HEIGHT = 400;
+      const load = Array.from({ length: N }, (_, i) =>
+        Math.min(0.95, 0.3 + 0.06 * Math.sin(i * 0.45) + 0.04 * Math.sin(i * 1.3 + 1) + 0.52 * Math.exp(-((i - 70) ** 2) / 30)),
+      );
+      const px = (i) => (i / (N - 1)) * 1920;
+      const py = (v) => BASE - v * HEIGHT;
+      const points = load.map((v, i) => `${px(i)},${py(v)}`);
+      $("#hook-line").setAttribute("points", points.join(" "));
+      $("#hook-area").setAttribute("d", `M0,${BASE} L${points.join(" L")} L1920,${BASE} Z`);
+      $("#hook-grid").innerHTML = [0.25, 0.5, 0.75]
+        .map((v) => `<line x1="0" x2="1920" y1="${py(v)}" y2="${py(v)}" stroke="#2d2f37" stroke-width="1.5" stroke-dasharray="3 9" />`)
+        .join("");
+      drive(0, S.title, (t) => {
+        const reveal = gsap.utils.clamp(0, 1920, ((t - 0.13) / 2.87) * 1920);
+        $("#hook-reveal").setAttribute("width", reveal);
+        const index = (reveal / 1920) * (N - 1);
+        const lower = Math.floor(index);
+        const upper = Math.min(N - 1, lower + 1);
+        const value = load[lower] + (load[upper] - load[lower]) * (index - lower);
+        const y = py(value);
+        $("#hook-head").setAttribute("opacity", reveal > 10 && reveal < 1916 ? 1 : 0);
+        $("#hook-guide").setAttribute("x1", reveal);
+        $("#hook-guide").setAttribute("x2", reveal);
+        $("#hook-guide").setAttribute("y1", y - 20);
+        $("#hook-guide").setAttribute("y2", BASE);
+        $("#hook-dot").setAttribute("cx", reveal);
+        $("#hook-dot").setAttribute("cy", y);
+        $("#hook-readout").setAttribute("x", reveal + 18);
+        $("#hook-readout").setAttribute("y", y - 22);
+        $("#hook-readout").textContent = `CPU ${Math.round(value * 100)}%`;
+      });
+      rise("#hook-1", 0.2);
+      rise("#hook-2", 1.33);
+
+      /* 2. Title */
+      rise("#title-brand", S.title + 0.13);
+      rise("#title-sub", S.title + 0.67);
+      tl.fromTo("#title-foot", { opacity: 0 }, { opacity: 1, duration: 0.6 }, S.title + 1.33);
+
+      /* 3. Demo */
+      rise("#app-window", S.demo, 80, 0.9);
+      tl.fromTo("#demo-note", { opacity: 0 }, { opacity: 1, duration: 0.6 }, S.demo + 0.3);
+      const stepStarts = [0, 4.667, 9, 12.333, 15.333, 18.667];
+      const demoLength = 21.667;
+      stepStarts.forEach((start, i) => {
+        const from = S.demo + start;
+        const to = S.demo + (stepStarts[i + 1] ?? demoLength);
+        const shot = document.getElementById("shot-" + i);
+        const caption = document.getElementById("cap-" + i);
+        const key = document.getElementById("key-" + i);
+        if (i > 0) tl.fromTo(shot, { opacity: 0 }, { opacity: 1, duration: 0.33, ease: "none" }, from);
+        tl.fromTo(caption, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, from + 0.07);
+        if (i < stepStarts.length - 1) tl.to(caption, { opacity: 0, duration: 0.27, ease: "none" }, to - 0.27);
+        if (key) {
+          tl.to(key, { y: 4, borderBottomWidth: 2, duration: 0.12, ease: "power1.in" }, from + 0.2);
+          tl.to(key, { y: 0, borderBottomWidth: 6, duration: 0.2, ease: "power1.out" }, from + 0.32);
+        }
+        Array.from(document.getElementsByClassName("focus")).filter((box) => box.dataset.step === String(i)).forEach((box, j) => {
+          tl.fromTo(box, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, from + 0.53 + j * 0.27);
+          tl.to(box, { opacity: 0, duration: 0.27, ease: "none" }, to - 0.33);
+        });
+      });
+      // The camera zooms toward a corner so the zoomed edges stay inside the window.
+      const zoom = (at, scale, origin) => {
+        if (origin) tl.set("#cam", { transformOrigin: origin }, at - 0.05);
+        tl.to("#cam", { scale, duration: 0.73, ease: "power2.inOut" }, at);
+      };
+      zoom(S.demo + 9, 1.2, "100% 100%");
+      zoom(S.demo + 12.333, 1);
+      zoom(S.demo + 15.333, 1.2, "0% 100%");
+      zoom(S.demo + 18.667, 1);
+
+      /* 4. Mechanism */
+      rise("#mech-head", S.mech + 0.07);
+      rise("#mech-lede", S.mech + 0.33);
+      [0.33, 0.53, 0.73, 0.93, 1.13].forEach((at, i) => rise(document.getElementById("node-" + i), S.mech + at, 12, 0.6));
+      tl.fromTo("#mech-edges", { opacity: 0 }, { opacity: 1, duration: 0.6 }, S.mech + 1.27);
+      const lit = [["#lit-2", 3.87, 4.73], ["#lit-3", 4.4, 5.27], ["#lit-4", 4.93, 5.87], ["#lit-0", 6.27, 6.5]];
+      lit.forEach(([sel, from, to]) => {
+        tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.17, ease: "none" }, S.mech + from);
+        if (to < 6.5) tl.to(sel, { opacity: 0, duration: 0.17, ease: "none" }, S.mech + to - 0.17);
+      });
+      const trips = [
+        { from: 2.333, to: 2.867, points: [[150, 134], [150, 252], [196, 252]] },
+        { from: 3.333, to: 3.867, points: [[390, 252], [480, 252], [480, 138]] },
+        { from: 4.133, to: 4.4, points: [[560, 102], [636, 102]] },
+        { from: 4.667, to: 4.933, points: [[760, 102], [816, 102]] },
+        { from: 5.333, to: 6.267, points: [[900, 70], [900, 38], [110, 38], [110, 66]] },
+      ];
+      const along = (pts, k) => {
+        const lengths = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+        let remaining = k * lengths.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < lengths.length; i++) {
+          if (remaining <= lengths[i]) {
+            const f = lengths[i] ? remaining / lengths[i] : 0;
+            return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+          }
+          remaining -= lengths[i];
+        }
+        return pts[pts.length - 1];
+      };
+      const easeTrip = gsap.parseEase("power1.inOut");
+      drive(S.mech, 6.5, (t) => {
+        const trip = trips.find((x) => t >= x.from && t <= x.to);
+        const dot = $("#mech-dot");
+        dot.setAttribute("opacity", trip ? 1 : 0);
+        if (!trip) return;
+        const [x, y] = along(trip.points, easeTrip((t - trip.from) / (trip.to - trip.from)));
+        dot.setAttribute("cx", x);
+        dot.setAttribute("cy", y);
+      });
+      [2.867, 3.867, 4.4, 4.933].forEach((at, i) => rise(document.getElementById("chip-" + i), S.mech + at, 16, 0.55));
+
+      /* 5. Efficiency */
+      rise("#eff-head", S.eff + 0.07);
+      const meters = [
+        { value: 4.47, share: 4.47 / 5, at: 0.73 },
+        { value: 137.81, share: 137.81 / 512, at: 1.13 },
+      ];
+      const easeMeter = gsap.parseEase("power3.out");
+      meters.forEach((meter, i) => {
+        rise(document.getElementById("meter-" + i), S.eff + meter.at - 0.2, 20, 0.5);
+        tl.fromTo(document.getElementById("fill-" + i), { width: "0%" }, { width: `${meter.share * 100}%`, duration: 1.33, ease: "power3.out" }, S.eff + meter.at);
+      });
+      drive(S.eff, 4.5, (t) => {
+        meters.forEach((meter, i) => {
+          const k = easeMeter(gsap.utils.clamp(0, 1, (t - meter.at) / 1.33));
+          document.getElementById("value-" + i).textContent = (meter.value * k).toFixed(2);
+        });
+      });
+      tl.fromTo("#eff-fine", { opacity: 0 }, { opacity: 1, duration: 0.6 }, S.eff + 2);
+
+      /* 6. Get started and end card */
+      rise("#cta-head", S.cta + 0.07);
+      rise("#cta-lede", S.cta + 0.27);
+      rise("#terminal", S.cta + 0.2, 30, 0.7);
+      const commands = [
+        { text: "mise trust", at: 0.6 },
+        { text: "mise install", at: 1.33 },
+        { text: "mise run run", at: 2.13 },
+      ];
+      drive(S.cta, 6.333, (t) => {
+        commands.forEach((command, i) => {
+          const line = document.getElementById("line-" + i);
+          const typed = Math.floor(gsap.utils.clamp(0, command.text.length, ((t - command.at) / (command.text.length * 0.0467)) * command.text.length));
+          const next = commands[i + 1];
+          const active = t >= command.at && (!next || t < next.at);
+          line.style.opacity = t >= command.at - 0.07 ? 1 : 0;
+          line.querySelector(".typed").textContent = command.text.slice(0, typed);
+          line.querySelector(".cursor").style.opacity = active && Math.floor(t * 3.75) % 2 === 0 ? 1 : 0;
+        });
+      });
+      tl.to("#cta-steps", { opacity: 0, duration: 0.4, ease: "none" }, S.cta + 3.33);
+      rise("#end-card", S.cta + 3.67, 30, 0.9);
+      tl.fromTo("#end-fine", { opacity: 0 }, { opacity: 1, duration: 0.6 }, S.cta + 3.9);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

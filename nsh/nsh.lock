@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "monitor-native",
+      "version": "0.1.0",
+      "path": "ext/monitor-native",
+      "module": "monitor-native"
+    }
+  ]
+}

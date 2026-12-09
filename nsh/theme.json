@@ -1,0 +1,58 @@
+{
+  "name": "monitor",
+  "cssVars": {
+    "theme": {
+      "radius": "5px"
+    },
+    "light": {
+      "background": "#1c1c20",
+      "foreground": "#d5d6e0",
+      "popover": "#232328",
+      "popover-foreground": "#d5d6e0",
+      "muted-foreground": "#7e7f8a",
+      "border": "#323236",
+      "input": "#323236",
+      "ring": "#7478c6",
+      "panel": "#232328",
+      "raised": "#27272c",
+      "cell": "#242428",
+      "plot": "#2c2c30",
+      "subtle": "#2c2c30",
+      "faint": "#595962",
+      "accent": "#7478c6",
+      "accent-soft": "#3e3e67",
+      "data-cpu": "#ca9437",
+      "data-memory": "#a9778f",
+      "data-memory-free": "#515764",
+      "data-disk-read": "#8da69f",
+      "data-disk-write": "#a388a1",
+      "data-net-receive": "#8499c0",
+      "data-net-send": "#b17173"
+    },
+    "dark": {
+      "background": "#1c1c20",
+      "foreground": "#d5d6e0",
+      "popover": "#232328",
+      "popover-foreground": "#d5d6e0",
+      "muted-foreground": "#7e7f8a",
+      "border": "#323236",
+      "input": "#323236",
+      "ring": "#7478c6",
+      "panel": "#232328",
+      "raised": "#27272c",
+      "cell": "#242428",
+      "plot": "#2c2c30",
+      "subtle": "#2c2c30",
+      "faint": "#595962",
+      "accent": "#7478c6",
+      "accent-soft": "#3e3e67",
+      "data-cpu": "#ca9437",
+      "data-memory": "#a9778f",
+      "data-memory-free": "#515764",
+      "data-disk-read": "#8da69f",
+      "data-disk-write": "#a388a1",
+      "data-net-receive": "#8499c0",
+      "data-net-send": "#b17173"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Monitor NSH",
+  "id": "dev.monitorgpui.nsh",
+  "version": "0.1.0",
+  "build": 1,
+  "appearance": "dark",
+  "theme": "theme.json",
+  "dependencies": {
+    "monitor-native": {
+      "path": "ext/monitor-native"
+    }
+  }
+}

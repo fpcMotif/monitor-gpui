@@ -75,12 +75,22 @@ struct Row {
     count: usize,
 }
 #[derive(Clone, Copy, PartialEq)]
-enum Sort {
+pub enum Sort {
     Name,
     Cpu,
     Memory,
     Threads,
     Pid,
+}
+
+impl Sort {
+    pub const ALL: [Sort; 5] = [
+        Sort::Name,
+        Sort::Cpu,
+        Sort::Memory,
+        Sort::Threads,
+        Sort::Pid,
+    ];
 }
 
 /// Which charts and columns the dashboard shows. Default matches the measured layout.
@@ -453,7 +463,13 @@ impl Monitor {
         }
     }
 
-    fn choose_sort(&mut self, sort: Sort, cx: &mut Context<Self>) {
+    pub fn hold(&mut self, sample: Snapshot, cx: &mut Context<Self>) {
+        self.paused = true;
+        self.accept(sample, cx);
+        cx.notify();
+    }
+
+    pub fn choose_sort(&mut self, sort: Sort, cx: &mut Context<Self>) {
         self.descending = if self.sort == sort {
             !self.descending
         } else {

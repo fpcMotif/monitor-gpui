@@ -11,8 +11,17 @@ test-support = ["gpui-kit/test-support"]
 name = "ui_flows"
 required-features = ["test-support"]
 
+[[test]]
+name = "design_system"
+harness = false
+required-features = ["test-support"]
+
 [[example]]
 name = "record_flow"
+required-features = ["test-support"]
+
+[[example]]
+name = "record_launch"
 required-features = ["test-support"]
 
 [dependencies]

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 // Keep the extra icon set small. GPUI Component's defaults omit these icons.
 gpui_kit::assets::icon_assets!(
     ExtraIcons,
-    [Gauge, Clock3, AppWindow, Terminal, ChevronDown]
+    [Gauge, Clock3, AppWindow, Terminal, ChevronDown, ChevronUp]
 );
 
 pub struct AppAssets;

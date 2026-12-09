@@ -1,0 +1,23 @@
+{
+  "name": "monitor-gpui-launch-video",
+  "private": true,
+  "scripts": {
+    "frames": "cd ../.. && mise exec -- cargo run --locked --features test-support --example record_launch",
+    "studio": "remotion studio src/index.ts",
+    "still": "remotion still src/index.ts Launch out/still.png --frame=300",
+    "render": "remotion render src/index.ts Launch ../../artifacts/launch-video.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.534",
+    "@remotion/google-fonts": "4.0.534",
+    "@remotion/transitions": "4.0.534",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.534"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "next"
+  }
+}

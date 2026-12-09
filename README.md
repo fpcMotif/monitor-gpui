@@ -25,7 +25,7 @@ The project wrapper overrides an older, globally configured Cargo wrapper withou
 | --- | --- |
 | `mise run run` | Native dashboard with live local data |
 | `mise run fixture` | Deterministic synthetic data for UI learning |
-| `mise run test` | Four GPUI interaction flows and one live metrics probe |
+| `mise run test` | 11 GPUI interaction flows, 3 live metrics probes, and 26 design checks |
 | `mise run check` | Formatting and Clippy |
 | `mise run bundle-release` | Optimized `target/Monitor GPUI.app` |
 | `mise run probe` | One live JSON sample, without opening a window |
@@ -87,7 +87,10 @@ These are ceilings, not performance claims. Consult `VERIFICATION.md` for observ
 CPU percentages per process can exceed 100% when several cores are busy.
 System CPU is normalized across all cores. Memory displays decimal MB/GB.
 Application grouping uses the first `.app` bundle in an executable path.
-Some protected processes do not expose paths, users, or thread counts.
+Some protected processes do not expose paths or users.
+Without root, macOS does not report CPU, memory, or thread counts for other users' processes, including root's.
+The table shows a dash for those values, not zero, and sorts them last in either direction.
+An app's total shows a dash when any of its member processes cannot be read.
 
 Disk values are estimates from sysinfo's volume counters. Shared APFS devices can be counted more than once.
 Unavailable disk counters can also appear as zero. Network totals sum interfaces and can include local or tunnel traffic.

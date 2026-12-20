@@ -379,13 +379,20 @@ impl Monitor {
             Sort::Threads => p.threads.is_none(),
             Sort::Name | Sort::Pid => false,
         };
-        rows.sort_by(|a, b| {
+        let mut keyed: Vec<(String, Row)> = rows
+            .into_iter()
+            .map(|row| {
+                let key = if self.sort == Sort::Name {
+                    row.process.name.to_lowercase()
+                } else {
+                    String::new()
+                };
+                (key, row)
+            })
+            .collect();
+        keyed.sort_by(|(a_key, a), (b_key, b)| {
             let cmp = match self.sort {
-                Sort::Name => a
-                    .process
-                    .name
-                    .to_lowercase()
-                    .cmp(&b.process.name.to_lowercase()),
+                Sort::Name => a_key.cmp(b_key),
                 Sort::Cpu => a
                     .process
                     .cpu
@@ -400,6 +407,7 @@ impl Monitor {
                 .then(if self.descending { cmp.reverse() } else { cmp })
                 .then(a.process.pid.cmp(&b.process.pid))
         });
+        let rows: Vec<Row> = keyed.into_iter().map(|(_, row)| row).collect();
         // A quiet sample repeats the same rows. Keep the allocation the list already holds.
         if self.rows.as_ref() != rows.as_slice() {
             self.rows = Arc::new(rows);
